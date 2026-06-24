@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<!-- saved from url=(0049)file:///C:/Users/aishu/Downloads/index%20(1).html -->
+<html lang="en"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Voting System</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #0f172a; color: #f1f5f9; min-height: 100vh; }
+
+  /* NAV */
+  nav { background: #1e293b; padding: 14px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #3b82f6; }
+  nav h1 { font-size: 20px; color: #3b82f6; }
+  nav span { font-size: 13px; color: #94a3b8; }
+  #logoutBtn { background: #ef4444; color: white; border: none; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; display: none; }
+
+  /* PAGES */
+  .page { display: none; max-width: 860px; margin: 40px auto; padding: 0 20px; }
+  .page.active { display: block; }
+
+  /* CARD */
+  .card { background: #1e293b; border-radius: 12px; padding: 30px; margin-bottom: 24px; border: 1px solid #334155; }
+  .card h2 { color: #3b82f6; margin-bottom: 18px; font-size: 20px; }
+
+  /* FORM */
+  label { display: block; margin-bottom: 6px; font-size: 13px; color: #94a3b8; }
+  input[type="text"], input[type="password"] {
+    width: 100%; padding: 10px 14px; border-radius: 8px;
+    background: #0f172a; border: 1px solid #334155; color: #f1f5f9;
+    font-size: 14px; margin-bottom: 16px; outline: none;
+  }
+  input:focus { border-color: #3b82f6; }
+
+  /* BUTTONS */
+  .btn { padding: 10px 22px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 600; transition: opacity .2s; }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: #3b82f6; color: white; width: 100%; margin-top: 4px; }
+  .btn-danger  { background: #ef4444; color: white; }
+  .btn-green   { background: #22c55e; color: white; }
+  .btn-sm      { padding: 6px 14px; font-size: 13px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; margin-bottom: 24px; }
+  .tab { padding: 9px 20px; border-radius: 8px; cursor: pointer; font-size: 14px; background: #1e293b; border: 1px solid #334155; color: #94a3b8; }
+  .tab.active { background: #3b82f6; color: white; border-color: #3b82f6; }
+
+  /* CANDIDATE CARDS */
+  .candidates-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .cand-card { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 20px; transition: border-color .2s; }
+  .cand-card:hover { border-color: #3b82f6; }
+  .cand-card.selected { border-color: #22c55e; }
+  .cand-name { font-size: 17px; font-weight: 700; margin-bottom: 4px; }
+  .cand-party { font-size: 12px; color: #3b82f6; margin-bottom: 10px; }
+  .cand-desc { font-size: 13px; color: #94a3b8; margin-bottom: 16px; line-height: 1.5; }
+  .vote-btn { background: #3b82f6; color: white; border: none; padding: 9px 18px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 600; width: 100%; }
+  .vote-btn:hover { background: #2563eb; }
+  .vote-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; }
+
+  /* RESULTS BAR */
+  .result-row { margin-bottom: 20px; }
+  .result-label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+  .bar-bg { background: #0f172a; border-radius: 99px; height: 22px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: #3b82f6; transition: width 1s ease; display: flex; align-items: center; padding-left: 10px; font-size: 12px; color: white; font-weight: 600; min-width: 36px; }
+  .bar-fill.lead { background: #22c55e; }
+
+  /* ALERT */
+  .alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+  .alert-success { background: #14532d; color: #86efac; border: 1px solid #16a34a; }
+  .alert-error   { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; }
+  .alert-info    { background: #1e3a5f; color: #93c5fd; border: 1px solid #2563eb; }
+
+  /* AUDIT TABLE */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #0f172a; color: #94a3b8; padding: 10px 12px; text-align: left; border-bottom: 1px solid #334155; }
+  td { padding: 10px 12px; border-bottom: 1px solid #1e293b; }
+  tr:hover td { background: #0f172a33; }
+
+  /* STATS ROW */
+  .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 24px; }
+  .stat-card { background: #0f172a; border-radius: 10px; padding: 16px; text-align: center; border: 1px solid #334155; }
+  .stat-num { font-size: 28px; font-weight: 700; color: #3b82f6; }
+  .stat-lbl { font-size: 12px; color: #64748b; margin-top: 4px; }
+
+  /* WINNER BANNER */
+  .winner-banner { background: linear-gradient(135deg,#064e3b,#065f46); border: 2px solid #22c55e; border-radius: 12px; padding: 20px; text-align: center; margin-bottom: 20px; }
+  .winner-banner h3 { color: #86efac; font-size: 18px; margin-bottom: 4px; }
+  .winner-banner p  { color: #6ee7b7; font-size: 14px; }
+
+  /* VOTED BADGE */
+  .voted-badge { background: #14532d; color: #86efac; border: 1px solid #16a34a; border-radius: 8px; padding: 12px 16px; text-align: center; font-size: 14px; margin-bottom: 16px; }
+
+  #adminSection { display: none; }
+  .flex-row { display: flex; gap: 10px; align-items: flex-end; }
+  .flex-row input { margin-bottom: 0; }
+  .flex-1 { flex: 1; }
+
+  @media(max-width:600px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .tabs { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <h1>🗳️ VoteNow</h1>
+  <div style="display:flex;align-items:center;gap:14px;">
+    <span id="navUser"></span>
+    <button id="logoutBtn" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<!-- ══════════════ LOGIN PAGE ══════════════ -->
+<div class="page active" id="loginPage">
+  <div class="card" style="max-width:420px;margin:0 auto;">
+    <h2>🔐 Voter Login</h2>
+    <div id="loginAlert"></div>
+    <label>Full Name</label>
+    <input type="text" id="voterName" placeholder="Enter your full name">
+    <label>Voter ID</label>
+    <input type="text" id="voterId" placeholder="e.g. VTR-2024-001">
+    <button class="btn btn-primary" onclick="register()">Login / Register</button>
+    <p style="text-align:center;margin-top:16px;font-size:13px;color:#64748b;">
+      Admin? <a href="file:///C:/Users/aishu/Downloads/index%20(1).html#" onclick="showAdminLogin()" style="color:#3b82f6;">Click here</a>
+    </p>
+    <div id="adminLoginBox" style="display:none;margin-top:16px;border-top:1px solid #334155;padding-top:16px;">
+      <label>Admin Password</label>
+      <div class="flex-row">
+        <input type="password" id="adminPass" class="flex-1" placeholder="Password">
+        <button class="btn btn-sm btn-danger" onclick="adminLogin()">Enter</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ VOTER PAGE ══════════════ -->
+<div class="page" id="voterPage">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab(&#39;vote&#39;)">🗳️ Vote</div>
+    <div class="tab" onclick="switchTab(&#39;results&#39;)">📊 Results</div>
+  </div>
+
+  <!-- VOTE TAB -->
+  <div id="voteTab">
+    <div id="voteAlert"></div>
+    <div id="votedBadge" style="display:none" class="voted-badge">✅ You have already cast your vote. Thank you for participating!</div>
+    <div class="candidates-grid" id="candidatesGrid"></div>
+  </div>
+
+  <!-- RESULTS TAB -->
+  <div id="resultsTab" style="display:none">
+    <div class="card">
+      <h2>📊 Live Results</h2>
+      <div id="winnerBanner"></div>
+      <div id="resultBars"></div>
+      <div style="text-align:right;margin-top:10px;">
+        <button class="btn btn-sm" style="background:#334155;color:#94a3b8;" onclick="loadResults()">🔄 Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ ADMIN PAGE ══════════════ -->
+<div class="page" id="adminPage">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+      <h2>🛠️ Admin Dashboard</h2>
+      <button class="btn btn-sm btn-danger" onclick="resetVotes()">🔄 Reset All Votes</button>
+    </div>
+    <div id="adminAlert"></div>
+
+    <div class="stats" id="adminStats"></div>
+
+    <h2 style="margin-bottom:14px;">📊 Results</h2>
+    <div id="adminResultBars" style="margin-bottom:24px;"></div>
+
+    <h2 style="margin-bottom:14px;">📋 Audit Log</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead><tr><th>#</th><th>Voter Name</th><th>Voted For</th><th>Timestamp</th></tr></thead>
+        <tbody id="auditBody"></tbody>
+      </table>
+      <p id="noAudit" style="text-align:center;color:#64748b;padding:20px;display:none;">No votes cast yet.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  IN-MEMORY BACKEND (simulates a real server)
+// ══════════════════════════════════════════════════════════
+const DB = {
+  candidates: [
+    { id:"A", name:"Candidate A", party:"Progressive Party", desc:"Focuses on economic reform, renewable energy, and job creation for a sustainable future." },
+    { id:"B", name:"Candidate B", party:"Unity Party",       desc:"Champions universal healthcare, free education, and social equality for all citizens." },
+    { id:"C", name:"Candidate C", party:"Reform Party",      desc:"Advocates for digital innovation, cybersecurity, and modernising public infrastructure." },
+  ],
+  votes:    {},   // voterId → { candidateId, candidateName, voterName, timestamp }
+  sessions: {},   // token   → { voterId, voterName, hasVoted }
+  ADMIN_PASS: "admin123",
+
+  tally() {
+    const t = {};
+    this.candidates.forEach(c => t[c.id] = 0);
+    Object.values(this.votes).forEach(v => t[v.candidateId]++);
+    return t;
+  },
+  total() { return Object.keys(this.votes).length; },
+};
+
+// ── Simulated API ─────────────────────────────────────────
+const API = {
+  register(voterName, voterId) {
+    if (!voterName || !voterId) return { error: "Name and Voter ID are required." };
+    const token = "tok_" + Math.random().toString(36).slice(2);
+    DB.sessions[token] = { voterId, voterName, hasVoted: !!DB.votes[voterId] };
+    return { token, voterName, hasVoted: DB.sessions[token].hasVoted };
+  },
+  candidates() {
+    const t = DB.tally();
+    return DB.candidates.map(c => ({ ...c, votes: t[c.id] }));
+  },
+  vote(token, candidateId) {
+    const s = DB.sessions[token];
+    if (!s) return { error: "Not authenticated." };
+    if (s.hasVoted) return { error: "You have already voted!" };
+    const cand = DB.candidates.find(c => c.id === candidateId);
+    if (!cand) return { error: "Invalid candidate." };
+    DB.votes[s.voterId] = { candidateId, candidateName: cand.name, voterName: s.voterName, timestamp: new Date().toISOString() };
+    s.hasVoted = true;
+    return { message: `Vote cast for ${cand.name}!`, ok: true };
+  },
+  results() {
+    const t = DB.tally(); const total = DB.total();
+    return {
+      total,
+      results: DB.candidates.map(c => ({
+        ...c, votes: t[c.id],
+        pct: total ? ((t[c.id]/total)*100).toFixed(1) : "0.0"
+      }))
+    };
+  },
+  adminLogin(pass) {
+    return pass === DB.ADMIN_PASS ? { ok: true } : { error: "Wrong password." };
+  },
+  audit() {
+    return {
+      totalVoters: Object.keys(DB.sessions).length,
+      totalVotes:  DB.total(),
+      log: Object.values(DB.votes).sort((a,b)=> new Date(b.timestamp)-new Date(a.timestamp))
+    };
+  },
+  reset() { DB.votes = {}; DB.sessions = {}; return { ok: true }; }
+};
+
+// ══════════════════════════════════════════════════════════
+//  APP STATE
+// ══════════════════════════════════════════════════════════
+let state = { token: null, voterName: "", hasVoted: false, isAdmin: false };
+
+// ══════════════════════════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════════════════════════
+function register() {
+  const name = document.getElementById("voterName").value.trim();
+  const id   = document.getElementById("voterId").value.trim();
+  const res  = API.register(name, id);
+  if (res.error) return showAlert("loginAlert", res.error, "error");
+  state.token     = res.token;
+  state.voterName = res.voterName;
+  state.hasVoted  = res.hasVoted;
+  showVoterPage();
+}
+
+function showAdminLogin() {
+  document.getElementById("adminLoginBox").style.display = "block";
+}
+
+function adminLogin() {
+  const pass = document.getElementById("adminPass").value;
+  const res  = API.adminLogin(pass);
+  if (res.error) return showAlert("loginAlert", res.error, "error");
+  state.isAdmin = true;
+  showPage("adminPage");
+  document.getElementById("navUser").textContent = "👤 Admin";
+  document.getElementById("logoutBtn").style.display = "inline-block";
+  loadAdminDashboard();
+}
+
+function logout() {
+  state = { token: null, voterName: "", hasVoted: false, isAdmin: false };
+  document.getElementById("navUser").textContent = "";
+  document.getElementById("logoutBtn").style.display = "none";
+  document.getElementById("voterName").value = "";
+  document.getElementById("voterId").value = "";
+  document.getElementById("adminPass").value = "";
+  document.getElementById("adminLoginBox").style.display = "none";
+  showPage("loginPage");
+}
+
+// ══════════════════════════════════════════════════════════
+//  VOTER PAGE
+// ══════════════════════════════════════════════════════════
+function showVoterPage() {
+  showPage("voterPage");
+  document.getElementById("navUser").textContent = "👤 " + state.voterName;
+  document.getElementById("logoutBtn").style.display = "inline-block";
+  renderCandidates();
+  if (state.hasVoted) document.getElementById("votedBadge").style.display = "block";
+}
+
+function renderCandidates() {
+  const candidates = API.candidates();
+  const grid = document.getElementById("candidatesGrid");
+  grid.innerHTML = candidates.map(c => `
+    <div class="cand-card" id="card_${c.id}">
+      <div class="cand-name">${c.name}</div>
+      <div class="cand-party">🏛️ ${c.party}</div>
+      <div class="cand-desc">${c.desc}</div>
+      <button class="vote-btn" id="vbtn_${c.id}" onclick="castVote('${c.id}')" ${state.hasVoted?"disabled":""}>
+        ${state.hasVoted ? "✅ Voting Closed" : "🗳️ Vote for " + c.name}
+      </button>
+    </div>
+  `).join("");
+}
+
+function castVote(candidateId) {
+  const res = API.vote(state.token, candidateId);
+  if (res.error) return showAlert("voteAlert", res.error, "error");
+  state.hasVoted = true;
+  showAlert("voteAlert", "🎉 " + res.message + " Your vote has been recorded.", "success");
+  document.getElementById("votedBadge").style.display = "block";
+  // Disable all buttons & highlight chosen
+  DB.candidates.forEach(c => {
+    const btn = document.getElementById("vbtn_" + c.id);
+    if (btn) btn.disabled = true;
+    if (c.id === candidateId) document.getElementById("card_" + c.id).classList.add("selected");
+  });
+  // Auto switch to results after 1.5s
+  setTimeout(() => switchTab("results"), 1500);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll(".tab").forEach((t,i) => t.classList.toggle("active", i===(tab==="vote"?0:1)));
+  document.getElementById("voteTab").style.display    = tab==="vote"    ? "block" : "none";
+  document.getElementById("resultsTab").style.display = tab==="results" ? "block" : "none";
+  if (tab === "results") loadResults();
+}
+
+function loadResults() {
+  const { total, results } = API.results();
+  const maxVotes = Math.max(...results.map(r => r.votes));
+  const winner   = results.find(r => r.votes === maxVotes && maxVotes > 0);
+
+  // Winner banner
+  const wb = document.getElementById("winnerBanner");
+  wb.innerHTML = winner && total > 0
+    ? `<div class="winner-banner"><h3>🏆 Leading: ${winner.name}</h3><p>${winner.party} · ${winner.pct}% · ${winner.votes} vote${winner.votes!==1?"s":""}</p></div>`
+    : `<div class="alert alert-info">No votes yet — be the first!</div>`;
+
+  // Bars
+  document.getElementById("resultBars").innerHTML = results.map(r => `
+    <div class="result-row">
+      <div class="result-label">
+        <span>${r.name} <small style="color:#64748b;">(${r.party})</small></span>
+        <span style="font-weight:700;">${r.votes} votes · ${r.pct}%</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill ${r.id===winner?.id?"lead":""}" style="width:${r.pct}%">${r.pct>8?r.pct+"%":""}</div>
+      </div>
+    </div>
+  `).join("") + `<p style="text-align:right;color:#64748b;font-size:13px;margin-top:10px;">Total votes: ${total}</p>`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  ADMIN PAGE
+// ══════════════════════════════════════════════════════════
+function loadAdminDashboard() {
+  const { totalVoters, totalVotes, log } = API.audit();
+  const { total, results } = API.results();
+  const maxVotes = Math.max(...results.map(r=>r.votes),0);
+  const leader   = results.find(r=>r.votes===maxVotes&&maxVotes>0);
+
+  // Stats
+  document.getElementById("adminStats").innerHTML = `
+    <div class="stat-card"><div class="stat-num">${totalVoters}</div><div class="stat-lbl">Registered Voters</div></div>
+    <div class="stat-card"><div class="stat-num">${totalVotes}</div><div class="stat-lbl">Votes Cast</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:#22c55e;">${leader?leader.name.split(" ").pop():"—"}</div><div class="stat-lbl">Current Leader</div></div>
+  `;
+
+  // Result bars
+  document.getElementById("adminResultBars").innerHTML = results.map(r=>`
+    <div class="result-row">
+      <div class="result-label">
+        <span>${r.name}</span><span style="font-weight:700;">${r.votes} votes (${r.pct}%)</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill ${r.id===leader?.id?"lead":""}" style="width:${r.pct}%">${r.pct>8?r.pct+"%":""}</div></div>
+    </div>
+  `).join("");
+
+  // Audit log
+  const tbody = document.getElementById("auditBody");
+  tbody.innerHTML = log.length ? log.map((v,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${v.voterName}</td>
+      <td><span style="background:#1e3a5f;color:#93c5fd;padding:3px 10px;border-radius:6px;font-size:12px;">${v.candidateName}</span></td>
+      <td style="color:#64748b;font-size:12px;">${new Date(v.timestamp).toLocaleString()}</td>
+    </tr>
+  `).join("") : "";
+  document.getElementById("noAudit").style.display = log.length ? "none" : "block";
+}
+
+function resetVotes() {
+  if (!confirm("Reset ALL votes and sessions? This cannot be undone.")) return;
+  API.reset();
+  showAlert("adminAlert","✅ All votes and sessions have been reset.","success");
+  loadAdminDashboard();
+}
+
+// ══════════════════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+}
+
+function showAlert(targetId, msg, type) {
+  const el = document.getElementById(targetId);
+  if (!el) return;
+  el.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(()=>{ el.innerHTML=""; }, 5000);
+}
+
+// Allow pressing Enter in login inputs
+document.getElementById("voterId").addEventListener("keydown", e => { if(e.key==="Enter") register(); });
+document.getElementById("adminPass").addEventListener("keydown", e => { if(e.key==="Enter") adminLogin(); });
+</script>
+
+
+</body></html>
